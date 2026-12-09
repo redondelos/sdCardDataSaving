@@ -381,7 +381,7 @@ void displayDateTime()
   // ============================
   display.setCursor(0, 0);
   display.print(dateBuffer);
-  display.print("  ");
+  display.print("   ");
   display.print(timeBuffer);
 }
 
@@ -526,43 +526,40 @@ void i2cScanner()
 void printTitles()
 {
   display.drawLine(0, 14, 128, 14, WHITE);
-  display.setCursor(0, 16);
+  display.setCursor(10, 56);
   display.print("Humidity: ");
 
-  display.drawLine(0, 25, 128, 25, WHITE);
+  display.drawLine(0, 32, 128, 32, WHITE);
 
-  display.setCursor(0, 27);
-  display.print("Temp in ");
-  display.write(247);
-  display.print("C");
+  display.drawLine(63, 32, 63, 54, WHITE);
 
-  display.setCursor(65, 27);
-  display.print("Temp in ");
-  display.write(247);
-  display.print("F");
-  display.drawLine(63, 27, 63, 64, WHITE);
+  display.drawLine(0, 54, 128, 54, WHITE);
 }
 
 void displayValues(float t, float h, float p)
 {
-  display.setCursor(55, 16);
+  display.setCursor(65, 56);
   display.print(h);
   display.print(" %");
 
-  display.setTextSize(2);
-  display.setCursor(0, 37);
+  display.setTextSize(1);
+  display.setCursor(0, 35);
   display.print(t);
+  display.write(247);
+  display.print("C");
 
-  display.setCursor(65, 37);
+  display.setCursor(65, 35);
   display.print((t * 9 / 5) + 32);
+  display.write(247);
+  display.print("F");
 
   display.setTextSize(1);
 
-  display.setCursor(0, 54);
+  display.setCursor(0, 45);
   // display.print("P: ");
   display.print(p);
   display.print("hPa");
-  display.setCursor(65, 54);
+  display.setCursor(65, 45);
   // display.print("P: ");
   display.print(p * 0.01450377);
   display.print("psi");
