@@ -47,6 +47,10 @@ void appendCSV(const char *filePath);
 // Save sensor data to CSV
 void saveToSd(float t, float h, float p, const char *filePath);
 
+// Check if card is inserted
+bool isSdCardPresent();
+// ==============================================================
+
 // ==============================================================
 //                          BME280 Sensor
 // --------------------------------------------------------------
@@ -80,6 +84,13 @@ Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
 void printTitles();
 void displayValues(float t, float h, float p);
 void displayDateTime();
+
+// BITMAPS
+// --------------------------------------------------------------
+// 12x12
+const unsigned char epd_bitmap_sd_card[] PROGMEM = {
+    0xff, 0xf0, 0xff, 0xf0, 0xff, 0xf0, 0xc0, 0x30, 0xc0, 0x30, 0xc0, 0x30, 0xc0, 0x30, 0xc0, 0x30,
+    0xc0, 0xf0, 0xff, 0xf0, 0xff, 0xf0, 0xff, 0xf0};
 // ==============================================================
 
 // Time interval for sensor reading
@@ -189,6 +200,18 @@ void loop()
 
     displayDateTime();
 
+    // Check if SD card is inserted
+    if (!isSdCardPresent())
+    {
+      display.setCursor(110, 16);
+      display.print("NC");
+    }
+    else
+    {
+      display.drawBitmap(110, 16, epd_bitmap_sd_card, 12, 12, WHITE);
+    }
+
+    // Display everything
     display.display();
   };
 
@@ -542,4 +565,20 @@ void displayValues(float t, float h, float p)
   // display.print("P: ");
   display.print(p * 0.01450377);
   display.print("psi");
+}
+
+bool isSdCardPresent()
+{
+  // 1. Try opening the root directory to see if the mounted card is still there
+  File root = SD.open("/");
+  if (root)
+  {
+    root.close();
+    return true; // Card is still inserted; do NOT call SD.end()
+  }
+
+  // 2. If opening failed, the card was removed (or never mounted).
+  // Clean up the dead mount and try to mount again (in case it was just re-inserted).
+  SD.end();
+  return SD.begin(SD_CS);
 }
