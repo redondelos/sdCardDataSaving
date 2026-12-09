@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <Adafruit_SSD1306.h>
 #include <Wire.h>
 #include <Adafruit_Sensor.h>
 #include <Adafruit_BME280.h>
@@ -68,8 +69,21 @@ BME280Readings readBME280();
 void printSerial(float t, float h, float p);
 // ==============================================================
 
+// ==============================================================
+//                           OLED DISPLAY
+// --------------------------------------------------------------
+#define SCREEN_WIDTH 128 // OLED display width, in pixels
+#define SCREEN_HEIGHT 64 // OLED display height, in pixels
+
+Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
+
+void printTitles();
+void displayValues(float t, float h, float p);
+void displayDateTime();
+// ==============================================================
+
 // Time interval for sensor reading
-const unsigned long INTERVAL = 2000; // ms
+const unsigned long INTERVAL = 1000; // ms
 unsigned long lastRun = 0;
 
 // Time interval for data saving
@@ -125,6 +139,24 @@ void setup()
 
   // Scan I2C devices
   i2cScanner();
+
+  // Initialize OLED Display
+  if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C))
+  { // Address 0x3D for 128x64
+    Serial.println(F("SSD1306 allocation failed"));
+    for (;;)
+      ;
+  }
+  delay(2000);
+  display.clearDisplay();
+
+  display.setTextSize(1);
+  display.setTextColor(WHITE);
+  display.setCursor(0, 0);
+  // Display static text
+  display.print("STARTING...");
+  display.display();
+  delay(1000);
 }
 
 void loop()
@@ -140,6 +172,24 @@ void loop()
     printSerial(readings.t, readings.h, readings.p);
 
     printDateTime();
+
+    // OLED display
+    display.clearDisplay();
+    printTitles();
+
+    if (readings.valid)
+    {
+      displayValues(readings.t, readings.h, readings.p);
+    }
+    else
+    {
+      display.setCursor(0, 0);
+      display.print("SENSOR FAIL");
+    };
+
+    displayDateTime();
+
+    display.display();
   };
 
   if (millis() - lastRun_data >= INTERVAL_DATA)
@@ -288,6 +338,29 @@ void printDateTime()
   Serial.println(timeBuffer);
 }
 
+void displayDateTime()
+{
+  // Read current date and time
+  DateTime now = rtc.now();
+
+  char dateBuffer[11];
+  char timeBuffer[9];
+
+  sprintf(dateBuffer, "%04d-%02d-%02d",
+          now.year(), now.month(), now.day());
+
+  sprintf(timeBuffer, "%02d:%02d:%02d",
+          now.hour(), now.minute(), now.second());
+
+  // ============================
+  // Print on OLED Display
+  // ============================
+  display.setCursor(0, 0);
+  display.print(dateBuffer);
+  display.print("  ");
+  display.print(timeBuffer);
+}
+
 String getDateTime()
 {
   // Read current date and time
@@ -424,4 +497,49 @@ void i2cScanner()
     Serial.print("Total devices found: ");
     Serial.println(devicesFound);
   }
+}
+
+void printTitles()
+{
+  display.drawLine(0, 14, 128, 14, WHITE);
+  display.setCursor(0, 16);
+  display.print("Humidity: ");
+
+  display.drawLine(0, 25, 128, 25, WHITE);
+
+  display.setCursor(0, 27);
+  display.print("Temp in ");
+  display.write(247);
+  display.print("C");
+
+  display.setCursor(65, 27);
+  display.print("Temp in ");
+  display.write(247);
+  display.print("F");
+  display.drawLine(63, 27, 63, 64, WHITE);
+}
+
+void displayValues(float t, float h, float p)
+{
+  display.setCursor(55, 16);
+  display.print(h);
+  display.print(" %");
+
+  display.setTextSize(2);
+  display.setCursor(0, 37);
+  display.print(t);
+
+  display.setCursor(65, 37);
+  display.print((t * 9 / 5) + 32);
+
+  display.setTextSize(1);
+
+  display.setCursor(0, 54);
+  // display.print("P: ");
+  display.print(p);
+  display.print("hPa");
+  display.setCursor(65, 54);
+  // display.print("P: ");
+  display.print(p * 0.01450377);
+  display.print("psi");
 }
