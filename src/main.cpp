@@ -87,10 +87,10 @@ void displayDateTime();
 
 // BITMAPS
 // --------------------------------------------------------------
-// 11x11
+// 14x14
 const unsigned char epd_bitmap_sd_card[] PROGMEM = {
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    0xf8, 0x0f, 0x04, 0x00, 0x40, 0x01, 0x40, 0x01, 0x40, 0x01, 0x04, 0x00, 0x08, 0x00, 0x08, 0x00,
+    0x04, 0x00, 0xd0, 0x02, 0xa0, 0x02, 0xd0, 0x03, 0x00, 0x00, 0xfc, 0x0f};
 // ==============================================================
 
 // Time interval for sensor reading
@@ -203,13 +203,14 @@ void loop()
     // Check if SD card is inserted
     if (!isSdCardPresent())
     {
-      display.setCursor(110, 16);
+      display.setCursor(0, 16);
       display.print("NC");
     }
     else
     {
-      display.setCursor(102, 16);
+      display.setCursor(0, 16);
       display.print("CARD");
+      // display.print("CARD");
     }
 
     // Display everything
