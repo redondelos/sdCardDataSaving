@@ -49,6 +49,9 @@ void saveToSd(float t, float h, float p, const char *filePath);
 
 // Check if card is inserted
 bool isSdCardPresent();
+// SD card monitoring interval
+const unsigned long SD_CHECK_INTERVAL = 5000;
+unsigned long lastSDCheck = 0;
 // ==============================================================
 
 // ==============================================================
@@ -464,6 +467,10 @@ void saveToSd(float t, float h, float p, const char *filePath)
   if (!file)
   {
     Serial.println("Error opening CSV file!");
+
+    sdReady = false;
+    SD.end();
+
     return;
   }
 
@@ -568,16 +575,41 @@ void displayValues(float t, float h, float p)
 
 bool isSdCardPresent()
 {
-  // 1. Try opening the root directory to see if the mounted card is still there
-  File root = SD.open("/");
-  if (root)
+  // Don't check the SD card on every loop iteration
+  if (millis() - lastSDCheck < SD_CHECK_INTERVAL)
   {
-    root.close();
-    return true; // Card is still inserted; do NOT call SD.end()
+    return sdReady;
   }
 
-  // 2. If opening failed, the card was removed (or never mounted).
-  // Clean up the dead mount and try to mount again (in case it was just re-inserted).
-  SD.end();
-  return SD.begin(SD_CS);
+  lastSDCheck = millis();
+
+  if (sdReady)
+  {
+    // 1. Try opening the root directory to see if the mounted card is still there
+    File root = SD.open("/");
+    if (root)
+    {
+      root.close();
+      return true; // Card is still inserted; do NOT call SD.end()
+    }
+
+    Serial.println("SD card disconnected!");
+
+    SD.end();
+    sdReady = false;
+  }
+
+  // If the card was unavailable, attempt reconnection
+  Serial.println("Attempting SD card reconnection...");
+
+  if (SD.begin(SD_CS, SPI, 1000000))
+  {
+    Serial.println("SD card reconnected!");
+    sdReady = true;
+    return true;
+  }
+
+  Serial.println("SD card still unavailable.");
+
+  return false;
 }
