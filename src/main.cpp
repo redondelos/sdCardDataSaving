@@ -101,13 +101,15 @@ const unsigned long INTERVAL = 1000; // ms
 unsigned long lastRun = 0;
 
 // Time interval for data saving
-const unsigned long INTERVAL_DATA = 60000; // ms
+const unsigned long INTERVAL_DATA = 10000; // ms
 unsigned long lastRun_data = 0;
 // ==============================================================
 
 void setup()
 {
   Serial.begin(115200);
+
+  delay(2000);
 
   // Initialize SDA and SCL pins
   Wire.begin(SDA_PIN, SCL_PIN); // SDA, SCL
@@ -336,12 +338,21 @@ void initializeRTC()
   Serial.println("RTC detected successfully!");
   rtcReady = true;
 
+  Serial.print("RTC lost power flag: ");
+  Serial.println(rtc.lostPower());
+
+  Serial.print("Compilation date: ");
+  Serial.println(F(__DATE__));
+
+  Serial.print("Firmware compilation time: ");
+  Serial.println(F(__TIME__));
+
   // Check whether the RTC lost power
   if (rtc.lostPower())
   {
     Serial.println("RTC lost power. Setting compile time...");
 
-    rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
+    rtc.adjust(DateTime(F(__DATE__), F(__TIME__)) + TimeSpan(0, 0, 0, 15));
   }
 }
 
